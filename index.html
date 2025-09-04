@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancionero Digital MCN-CR-DDFC</title>
+    <meta name="description" content="Cancionero digital para alabanzas católicas organizadas por momentos litúrgicos">
+    <meta name="theme-color" content="#1C7AA2">
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --color-1: #B7B6BC;
+            --color-2: #1C7AA2;
+            --color-3: #25A3D8;
+            --color-4: #010101;
+            --color-5: #6A6A6A;
+            --adviento: #60317C;
+            --cuaresma: #4C4172;
+            --pascua: #D4AF37;
+            --ordinario: #42874B;
+            --sombra: 0 2px 10px rgba(0, 0, 0, 0.1);
+            --radio: 8px;
+            --error: #e74c3c;
+            --success: #2ecc71;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: var(--color-4);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--color-2), var(--color-3));
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            box-shadow: var(--sombra);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .search-container {
+            margin: 1rem auto;
+            max-width: 500px;
+            position: relative;
+        }
+
+        #search-input, #moment-search-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-radius: var(--radio);
+            font-size: 1rem;
+            box-shadow: var(--sombra);
+        }
+
+        #search-results, #moment-search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgb(55, 129, 241);
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 10;
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #10acdb;
+            cursor: pointer;
+        }
+
+        .search-result-item:hover {
+            background-color: #49b4f1;
+        }
+
+        .moments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .moment-btn {
+            background: white;
+            border: none;
+            border-radius: var(--radio);
+            padding: 1rem 0.5rem;
+            text-align: center;
+            box-shadow: var(--sombra);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 500;
+        }
+
+        .moment-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .add-btn {
+            background: linear-gradient(135deg, var(--color-2), var(--color-3));
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 90;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            overflow: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            max-width: 600px;
+            width: 90%;
+            position: relative;
+        }
+
+        .close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: var(--color-4);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group h3 {
+            margin-bottom: 0.5rem;
+            color: var(--color-2);
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .checkbox-item input {
+            margin-right: 0.5rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: var(--radio);
+            font-size: 1rem;
+        }
+
+        .image-name-container {
+            display: flex;
+            align-items: center;
+            margin-top: 0.5rem;
+        }
+
+        #image-name {
+            flex: 1;
+            background-color: #f9f9f9;
+        }
+
+        #copy-image-name {
+            margin-left: 0.5rem;
+            padding: 0.75rem;
+            background: var(--color-2);
+            color: white;
+            border: none;
+            border-radius: var(--radio);
+            cursor: pointer;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: var(--radio);
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--color-2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--color-3);
+        }
+
+        .btn-secondary {
+            background: var(--color-1);
+            color: var(--color-4);
+        }
+
+        .btn-secondary:hover {
+            background: #a5a4aa;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        /* Song list view */
+        #song-list-view {
+            display: none;
+        }
+
+        .song-list {
+            margin: 1.5rem 0;
+        }
+
+        .song-item {
+            background: white;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .song-item:hover {
+            background-color: #f9f9f9;
+        }
+
+        .song-moments {
+            font-size: 0.8rem;
+            color: var(--color-5);
+            background: #f0f0f0;
+            padding: 0.25rem 0.5rem;
+            border-radius: 10px;
+        }
+
+        /* Song detail view */
+        #song-detail-view {
+            display: none;
+        }
+
+        .song-actions {
+            display: flex;
+            justify-content: space-between;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .song-image-container {
+            text-align: center;
+            margin: 1.5rem 0;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0f0f0;
+            border-radius: var(--radio);
+            max-height: 70vh;
+            overflow: hidden;
+        }
+
+        .song-image {
+            max-width: 100%;
+            max-height: 70vh;
+            object-fit: contain;
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+        }
+
+        .image-placeholder {
+            color: var(--color-5);
+            font-style: italic;
+        }
+
+        .liturgical-time-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            background: white;
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            overflow: hidden;
+        }
+
+        .liturgical-time-table th {
+            color: white;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .liturgical-time-table td {
+            padding: 0.75rem;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .liturgical-time-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .fullscreen-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: var(--color-2);
+            color: white;
+            border: none;
+            border-radius: var(--radio);
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            box-shadow: var(--sombra);
+            z-index: 90;
+        }
+
+        /* Fullscreen view */
+        #fullscreen-view {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: black;
+            z-index: 2000;
+            text-align: center;
+        }
+
+        #fullscreen-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        #exit-fullscreen {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem;
+            background: var(--color-2);
+            color: white;
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            z-index: 2000;
+            transform: translateX(100%);
+            transition: transform 0.3s;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.error {
+            background: var(--error);
+        }
+
+        .notification.success {
+            background: var(--success);
+        }
+
+        /* Lista de momentos litúrgicos */
+        .moments-list {
+            background: white;
+            padding: 1rem;
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            margin: 1.5rem 0;
+        }
+
+        .moment-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .moment-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .moment-status {
+            font-weight: bold;
+            margin-right: 0.75rem;
+            font-size: 1.2rem;
+            min-width: 25px;
+            text-align: center;
+        }
+
+        .moment-applies {
+            color: #2ecc71;
+        }
+
+        .moment-not-applies {
+            color: #e74c3c;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .moments-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+            
+            h1 {
+                font-size: 1.25rem;
+            }
+            
+            .modal-content {
+                margin: 10% auto;
+                width: 95%;
+                padding: 1.5rem;
+            }
+            
+            .checkbox-group {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+            
+            .song-actions {
+                flex-direction: column;
+            }
+            
+            .song-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+            
+            .song-image-container {
+                max-height: 60vh;
+            }
+            
+            .song-image {
+                max-height: 60vh;
+            }
+        }
+
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .song-image-container {
+                max-height: 75vh;
+            }
+            
+            .song-image {
+                max-height: 75vh;
+                max-width: 80%;
+            }
+        }
+
+        /* Liturgical time colors */
+        .ordinario { background-color: var(--ordinario); color: white; }
+        .cuaresma { background-color: var(--cuaresma); color: white; }
+        .pascua { background-color: var(--pascua); color: black; }
+        .adviento { background-color: var(--adviento); color: white; }
+        
+        /* Aplicabilidad colores */
+        .applies-yes {
+            color: #2ecc71 !important;
+        }
+        
+        .applies-no {
+            color: #e74c3c !important;
+        }
+        
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--color-5);
+        }
+        
+        .empty-state p {
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Main View -->
+        <div id="main-view">
+            <header>
+                <h1>Cancionero Digital MCN-CR-DDFC</h1>
+                <div class="search-container">
+                    <input type="text" id="search-input" placeholder="Buscar alabanza...">
+                    <div id="search-results"></div>
+                </div>
+            </header>
+
+            <div class="moments-grid" id="moments-container">
+                <!-- Moment buttons will be generated here -->
+            </div>
+
+            <button class="add-btn" id="add-song-btn">+</button>
+        </div>
+
+        <!-- Song List View -->
+        <div id="song-list-view">
+            <header>
+                <h1 id="moment-title"></h1>
+                <div class="search-container">
+                    <input type="text" id="moment-search-input" placeholder="Buscar en este momento...">
+                    <div id="moment-search-results"></div>
+                </div>
+            </header>
+
+            <div class="song-list" id="song-list">
+                <!-- Song list will be generated here -->
+            </div>
+
+            <div class="song-actions">
+                <button class="btn btn-secondary" id="back-to-home-from-list">Inicio</button>
+            </div>
+        </div>
+
+        <!-- Song Detail View -->
+        <div id="song-detail-view">
+            <header>
+                <h1 id="song-title"></h1>
+            </header>
+
+            <div class="song-actions">
+                <button class="btn btn-secondary" id="back-to-song-list">Atrás</button>
+                <button class="btn btn-secondary" id="back-to-home-from-detail">Inicio</button>
+                <button class="btn btn-primary" id="fullscreen-btn">Pantalla completa</button>
+                <button class="btn btn-primary" id="edit-song-btn">Editar Alabanza</button>
+            </div>
+
+            <div class="song-image-container">
+                <img id="song-image" class="song-image" src="" alt="Alabanza" onerror="this.style.display='none'; document.getElementById('image-placeholder').style.display='block';">
+                <div id="image-placeholder" class="image-placeholder">Imagen no disponible</div>
+            </div>
+
+            <h2 style="margin: 1.5rem 0 0.5rem; text-align: center;">Aplicabilidad por Tiempo Litúrgico</h2>
+            <table class="liturgical-time-table">
+                <thead>
+                    <tr>
+                        <th>T.L.</th>
+                        <th class="ordinario">ORDINARIO</th>
+                        <th class="cuaresma">CUARESMA</th>
+                        <th class="pascua">PASCUA</th>
+                        <th class="adviento">ADVIENTO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Aplica</td>
+                        <td id="applies-ordinario" class="applies-no">✗</td>
+                        <td id="applies-cuaresma" class="applies-no">✗</td>
+                        <td id="applies-pascua" class="applies-no">✗</td>
+                        <td id="applies-adviento" class="applies-no">✗</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h2 style="margin: 2rem 0 0.5rem; text-align: center;">Aplicabilidad por Momento Litúrgico</h2>
+            <div class="moments-list" id="moments-list">
+                <!-- Lista de momentos se generará aquí -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen View -->
+    <div id="fullscreen-view">
+        <img id="fullscreen-image" src="" alt="Alabanza en pantalla completa">
+        <button id="exit-fullscreen">✕</button>
+    </div>
+
+    <!-- Add/Edit Song Modal -->
+    <div id="song-form-modal" class="modal">
+        <div class="modal-content">
+            <button class="close">&times;</button>
+            <h2 id="form-title">Nueva Alabanza</h2>
+            <form id="song-form">
+                <div class="form-group">
+                    <h3>Momentos Litúrgicos</h3>
+                    <div class="checkbox-group" id="liturgical-moments">
+                        <!-- Checkboxes will be generated here -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="song-name">Nombre de la alabanza:</label>
+                    <input type="text" id="song-name" required>
+                    <div id="name-error" style="color: var(--error); font-size: 0.8rem; margin-top: 0.25rem; display: none;">Ya existe una alabanza con este nombre</div>
+                </div>
+
+                <div class="form-group">
+                    <h3>Tiempo Litúrgico</h3>
+                    <div class="checkbox-group" id="liturgical-times">
+                        <!-- Checkboxes will be generated here -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="image-name">Nombre de la Imagen:</label>
+                    <div class="image-name-container">
+                        <input type="text" id="image-name" readonly>
+                        <button type="button" id="copy-image-name">Copiar</button>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-danger" id="delete-song" style="display: none;">Eliminar</button>
+                    <button type="button" class="btn btn-secondary" id="cancel-form">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // Datos de la aplicación
+        const liturgicalMoments = [
+            { id: 1, name: "Entrada" },
+            { id: 2, name: "Señor ten piedad" },
+            { id: 3, name: "Gloria" },
+            { id: 4, name: "Aleluya" },
+            { id: 5, name: "Ofertorio" },
+            { id: 6, name: "Santo" },
+            { id: 7, name: "Cordero" },
+            { id: 8, name: "Comunión" },
+            { id: 9, name: "Salida" },
+            { id: 10, name: "Adoración" },
+            { id: 11, name: "A maría" },
+            { id: 12, name: "Retiro" },
+            { id: 13, name: "Extraordinarios" }
+        ];
+
+        const liturgicalTimes = [
+            { id: "ordinario", name: "ORDINARIO" },
+            { id: "cuaresma", name: "CUARESMA" },
+            { id: "pascua", name: "PASCUA" },
+            { id: "adviento", name: "ADVIENTO" }
+        ];
+
+        const exclusiveMoments = [2, 3, 4, 5, 6, 7]; // Momentos que solo permiten una selección
+
+        // Estado de la aplicación
+        let currentView = 'main';
+        let currentMoment = null;
+        let currentSong = null;
+        let isEditing = false;
+        let songs = [];
+
+        // Elementos DOM
+        const mainView = document.getElementById('main-view');
+        const songListView = document.getElementById('song-list-view');
+        const songDetailView = document.getElementById('song-detail-view');
+        const fullscreenView = document.getElementById('fullscreen-view');
+        const modal = document.getElementById('song-form-modal');
+        const momentsContainer = document.getElementById('moments-container');
+        const songList = document.getElementById('song-list');
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+        const momentSearchInput = document.getElementById('moment-search-input');
+        const momentSearchResults = document.getElementById('moment-search-results');
+        const liturgicalMomentsContainer = document.getElementById('liturgical-moments');
+        const liturgicalTimesContainer = document.getElementById('liturgical-times');
+        const songForm = document.getElementById('song-form');
+        const imageNameInput = document.getElementById('image-name');
+        const copyImageNameBtn = document.getElementById('copy-image-name');
+        const deleteSongBtn = document.getElementById('delete-song');
+        const formTitle = document.getElementById('form-title');
+        const notification = document.getElementById('notification');
+        const nameError = document.getElementById('name-error');
+        const imagePlaceholder = document.getElementById('image-placeholder');
+        const momentsList = document.getElementById('moments-list');
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupEventListeners();
+        });
+
+        function initializeApp() {
+            generateMomentButtons();
+            generateCheckboxes();
+            loadSongsFromStorage();
+            
+            // Si no hay canciones, cargar datos de ejemplo
+            if (songs.length === 0) {
+                loadSampleData();
+            }
+        }
+
+        function setupEventListeners() {
+            // Navegación
+            document.getElementById('add-song-btn').addEventListener('click', showSongForm);
+            document.getElementById('back-to-home-from-list').addEventListener('click', showMainView);
+            document.getElementById('back-to-song-list').addEventListener('click', showSongListView);
+            document.getElementById('back-to-home-from-detail').addEventListener('click', showMainView);
+            document.getElementById('fullscreen-btn').addEventListener('click', showFullscreen);
+            document.getElementById('edit-song-btn').addEventListener('click', editCurrentSong);
+            document.getElementById('exit-fullscreen').addEventListener('click', exitFullscreen);
+
+            // Búsqueda
+            searchInput.addEventListener('input', handleMainSearch);
+            momentSearchInput.addEventListener('input', handleMomentSearch);
+
+            // Modal
+            document.querySelector('.close').addEventListener('click', closeModal);
+            document.getElementById('cancel-form').addEventListener('click', closeModal);
+            copyImageNameBtn.addEventListener('click', copyImageNameToClipboard);
+            deleteSongBtn.addEventListener('click', deleteCurrentSong);
+            songForm.addEventListener('submit', handleFormSubmit);
+            
+            // Validación de nombre único
+            document.getElementById('song-name').addEventListener('input', validateSongName);
+
+            // Cerrar modal al hacer clic fuera
+            window.addEventListener('click', function(event) {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+
+            // Service Worker para PWA
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                    navigator.serviceWorker.register('sw.js').then(function(registration) {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                    }, function(err) {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+                });
+            }
+        }
+
+        function generateMomentButtons() {
+            momentsContainer.innerHTML = '';
+            liturgicalMoments.forEach(moment => {
+                const button = document.createElement('button');
+                button.className = 'moment-btn';
+                button.textContent = moment.name;
+                button.addEventListener('click', () => showSongsForMoment(moment));
+                momentsContainer.appendChild(button);
+            });
+        }
+
+        function generateCheckboxes() {
+            // Generar checkboxes para momentos litúrgicos
+            liturgicalMoments.forEach(moment => {
+                const checkboxItem = document.createElement('div');
+                checkboxItem.className = 'checkbox-item';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `moment-${moment.id}`;
+                checkbox.value = moment.id;
+                checkbox.addEventListener('change', handleMomentCheckboxChange);
+                
+                const label = document.createElement('label');
+                label.htmlFor = `moment-${moment.id}`;
+                label.textContent = moment.name;
+                
+                checkboxItem.appendChild(checkbox);
+                checkboxItem.appendChild(label);
+                liturgicalMomentsContainer.appendChild(checkboxItem);
+            });
+
+            // Generar checkboxes para tiempos litúrgicos
+            liturgicalTimes.forEach(time => {
+                const checkboxItem = document.createElement('div');
+                checkboxItem.className = 'checkbox-item';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `time-${time.id}`;
+                checkbox.value = time.id;
+                checkbox.addEventListener('change', updateImageName);
+                
+                const label = document.createElement('label');
+                label.htmlFor = `time-${time.id}`;
+                label.textContent = time.name;
+                
+                checkboxItem.appendChild(checkbox);
+                checkboxItem.appendChild(label);
+                liturgicalTimesContainer.appendChild(checkboxItem);
+            });
+        }
+
+        function handleMomentCheckboxChange(e) {
+            const checkbox = e.target;
+            const momentId = parseInt(checkbox.value);
+            
+            // Validación para momentos exclusivos
+            if (exclusiveMoments.includes(momentId) && checkbox.checked) {
+                exclusiveMoments.forEach(id => {
+                    if (id !== momentId) {
+                        document.getElementById(`moment-${id}`).checked = false;
+                    }
+                });
+            }
+            
+            updateImageName();
+        }
+
+        function validateSongName() {
+            const songName = document.getElementById('song-name').value.trim();
+            nameError.style.display = 'none';
+            
+            if (!songName) return;
+            
+            // Verificar si ya existe una canción con el mismo nombre (excepto la que estamos editando)
+            const existingSong = songs.find(song => 
+                song.name.toLowerCase() === songName.toLowerCase() && 
+                (!isEditing || song.id !== currentSong.id)
+            );
+            
+            if (existingSong) {
+                nameError.style.display = 'block';
+                return false;
+            }
+            
+            return true;
+        }
+
+        function updateImageName() {
+            const selectedMoments = Array.from(document.querySelectorAll('#liturgical-moments input:checked'))
+                .map(cb => parseInt(cb.value))
+                .sort((a, b) => a - b);
+            
+            const songName = document.getElementById('song-name').value.trim();
+            
+            if (selectedMoments.length === 0 || !songName) {
+                imageNameInput.value = '';
+                return;
+            }
+            
+            // Formatear nombre de imagen
+            const formattedName = songName.replace(/\s+/g, '_');
+            imageNameInput.value = `${selectedMoments.join('.')}.${formattedName}.png`;
+        }
+
+        function copyImageNameToClipboard() {
+            if (imageNameInput.value) {
+                imageNameInput.select();
+                document.execCommand('copy');
+                showNotification('Nombre de imagen copiado al portapapeles', 'success');
+            }
+        }
+
+        function showSongsForMoment(moment) {
+            currentMoment = moment;
+            document.getElementById('moment-title').textContent = moment.name;
+            filterSongsByMoment(moment.id);
+            showView('song-list');
+        }
+
+        function filterSongsByMoment(momentId) {
+            const filteredSongs = songs.filter(song => song.moments.includes(momentId));
+            displaySongs(filteredSongs);
+        }
+
+        function displaySongs(songsToDisplay) {
+            songList.innerHTML = '';
+            
+            if (songsToDisplay.length === 0) {
+                songList.innerHTML = `
+                    <div class="empty-state">
+                        <p>No hay alabanzas para este momento litúrgico.</p>
+                        <button class="btn btn-primary" id="add-first-song">Agregar la primera alabanza</button>
+                    </div>
+                `;
+                
+                document.getElementById('add-first-song').addEventListener('click', showSongForm);
+                return;
+            }
+            
+            songsToDisplay.forEach(song => {
+                const songItem = document.createElement('div');
+                songItem.className = 'song-item';
+                
+                const songName = document.createElement('div');
+                songName.textContent = song.name;
+                
+                const songMoments = document.createElement('div');
+                songMoments.className = 'song-moments';
+                songMoments.textContent = song.moments.map(id => {
+                    const moment = liturgicalMoments.find(m => m.id === id);
+                    return moment ? moment.name.substring(0, 3) : '';
+                }).join(', ');
+                
+                songItem.appendChild(songName);
+                songItem.appendChild(songMoments);
+                
+                songItem.addEventListener('click', () => showSongDetail(song));
+                songList.appendChild(songItem);
+            });
+        }
+
+        function showSongDetail(song) {
+            currentSong = song;
+            document.getElementById('song-title').textContent = song.name;
+            
+            // Manejo de imagen
+            const songImage = document.getElementById('song-image');
+            const imagePlaceholder = document.getElementById('image-placeholder');
+            
+            songImage.src = `images/${song.imageName}`;
+            songImage.onload = function() {
+                songImage.style.display = 'block';
+                imagePlaceholder.style.display = 'none';
+            };
+            songImage.onerror = function() {
+                songImage.style.display = 'none';
+                imagePlaceholder.style.display = 'block';
+            };
+            
+            // Actualizar tabla de tiempos litúrgicos
+            liturgicalTimes.forEach(time => {
+                const applies = song.times.includes(time.id);
+                const element = document.getElementById(`applies-${time.id}`);
+                element.textContent = applies ? '✓' : '✗';
+                element.className = applies ? 'applies-yes' : 'applies-no';
+            });
+            
+            // Actualizar lista de momentos litúrgicos
+            updateMomentsList(song);
+            
+            showView('song-detail');
+        }
+
+        function updateMomentsList(song) {
+            momentsList.innerHTML = '';
+            
+            liturgicalMoments.forEach(moment => {
+                const applies = song.moments.includes(moment.id);
+                
+                const momentItem = document.createElement('div');
+                momentItem.className = 'moment-item';
+                
+                const status = document.createElement('span');
+                status.className = applies ? 'moment-status moment-applies' : 'moment-status moment-not-applies';
+                status.textContent = applies ? '✓' : '✗';
+                
+                const name = document.createElement('span');
+                name.textContent = moment.name;
+                
+                momentItem.appendChild(status);
+                momentItem.appendChild(name);
+                momentsList.appendChild(momentItem);
+            });
+        }
+
+        function showSongForm() {
+            isEditing = false;
+            formTitle.textContent = 'Nueva Alabanza';
+            songForm.reset();
+            deleteSongBtn.style.display = 'none';
+            nameError.style.display = 'none';
+            openModal();
+        }
+
+        function editCurrentSong() {
+            if (!currentSong) return;
+            
+            isEditing = true;
+            formTitle.textContent = 'Editar Alabanza';
+            deleteSongBtn.style.display = 'block';
+            nameError.style.display = 'none';
+            
+            // Llenar formulario con datos actuales
+            document.getElementById('song-name').value = currentSong.name;
+            
+            // Seleccionar momentos litúrgicos
+            document.querySelectorAll('#liturgical-moments input').forEach(checkbox => {
+                checkbox.checked = currentSong.moments.includes(parseInt(checkbox.value));
+            });
+            
+            // Seleccionar tiempos litúrgicos
+            document.querySelectorAll('#liturgical-times input').forEach(checkbox => {
+                checkbox.checked = currentSong.times.includes(checkbox.value);
+            });
+            
+            updateImageName();
+            openModal();
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const songName = document.getElementById('song-name').value.trim();
+            if (!songName) return;
+            
+            // Validar nombre único
+            if (!validateSongName()) {
+                showNotification('Ya existe una alabanza con este nombre', 'error');
+                return;
+            }
+            
+            const selectedMoments = Array.from(document.querySelectorAll('#liturgical-moments input:checked'))
+                .map(cb => parseInt(cb.value));
+                
+            const selectedTimes = Array.from(document.querySelectorAll('#liturgical-times input:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedMoments.length === 0) {
+                showNotification('Debe seleccionar al menos un momento litúrgico', 'error');
+                return;
+            }
+            
+            if (isEditing) {
+                // Editar canción existente
+                currentSong.name = songName;
+                currentSong.moments = selectedMoments;
+                currentSong.times = selectedTimes;
+                currentSong.imageName = imageNameInput.value;
+                showNotification('Alabanza actualizada correctamente', 'success');
+            } else {
+                // Crear nueva canción
+                const newSong = {
+                    id: songs.length > 0 ? Math.max(...songs.map(s => s.id)) + 1 : 1,
+                    name: songName,
+                    moments: selectedMoments,
+                    times: selectedTimes,
+                    imageName: imageNameInput.value
+                };
+                songs.push(newSong);
+                showNotification('Alabanza agregada correctamente', 'success');
+            }
+            
+            saveSongsToStorage();
+            closeModal();
+            
+            // Actualizar vista si es necesario
+            if (currentView === 'song-list' && currentMoment) {
+                filterSongsByMoment(currentMoment.id);
+            }
+        }
+
+        function deleteCurrentSong() {
+            if (!currentSong) return;
+            
+            if (confirm('¿Está seguro de que desea eliminar la alabanza "' + currentSong.name + '"?')) {
+                songs = songs.filter(song => song.id !== currentSong.id);
+                saveSongsToStorage();
+                showNotification('Alabanza eliminada correctamente', 'success');
+                closeModal();
+                showMainView();
+            }
+        }
+
+        function handleMainSearch() {
+            const query = searchInput.value.toLowerCase().trim();
+            
+            if (query.length < 2) {
+                searchResults.style.display = 'none';
+                return;
+            }
+            
+            const results = songs.filter(song => 
+                song.name.toLowerCase().includes(query)
+            );
+            
+            displaySearchResults(results, searchResults, true);
+        }
+
+        function handleMomentSearch() {
+            const query = momentSearchInput.value.toLowerCase().trim();
+            
+            if (query.length < 2) {
+                momentSearchResults.style.display = 'none';
+                return;
+            }
+            
+            const results = songs.filter(song => 
+                song.name.toLowerCase().includes(query) && 
+                song.moments.includes(currentMoment.id)
+            );
+            
+            displaySearchResults(results, momentSearchResults, false);
+        }
+
+        function displaySearchResults(results, container, isGlobalSearch) {
+            container.innerHTML = '';
+            
+            if (results.length === 0) {
+                container.innerHTML = '<div class="search-result-item">No se encontraron resultados</div>';
+            } else {
+                results.forEach(song => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'search-result-item';
+                    resultItem.textContent = song.name;
+                    resultItem.addEventListener('click', () => {
+                        if (isGlobalSearch) {
+                            showSongDetail(song);
+                            showView('song-detail');
+                        } else {
+                            showSongDetail(song);
+                            showView('song-detail');
+                        }
+                        container.style.display = 'none';
+                    });
+                    container.appendChild(resultItem);
+                });
+            }
+            
+            container.style.display = 'block';
+        }
+
+        function showFullscreen() {
+            if (!currentSong) return;
+            
+            const fullscreenImage = document.getElementById('fullscreen-image');
+            fullscreenImage.src = `images/${currentSong.imageName}`;
+            fullscreenView.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function exitFullscreen() {
+            fullscreenView.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function showView(viewName) {
+            mainView.style.display = 'none';
+            songListView.style.display = 'none';
+            songDetailView.style.display = 'none';
+            
+            currentView = viewName;
+            
+            switch (viewName) {
+                case 'main':
+                    mainView.style.display = 'block';
+                    break;
+                case 'song-list':
+                    songListView.style.display = 'block';
+                    break;
+                case 'song-detail':
+                    songDetailView.style.display = 'block';
+                    break;
+            }
+        }
+
+        function showMainView() {
+            currentMoment = null;
+            currentSong = null;
+            showView('main');
+        }
+
+        function showSongListView() {
+            if (currentMoment) {
+                showView('song-list');
+            } else {
+                showMainView();
+            }
+        }
+
+        function openModal() {
+            modal.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function showNotification(message, type = '') {
+            notification.textContent = message;
+            notification.className = 'notification';
+            if (type) {
+                notification.classList.add(type);
+            }
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function loadSongsFromStorage() {
+            const storedSongs = localStorage.getItem('cancioneroSongs');
+            if (storedSongs) {
+                songs = JSON.parse(storedSongs);
+            }
+        }
+
+        function saveSongsToStorage() {
+            localStorage.setItem('cancioneroSongs', JSON.stringify(songs));
+        }
+
+        function loadSampleData() {
+            songs = [
+                { id: 1, name: "Que alegría es venir", moments: [1], times: ["ordinario"], imageName: "1.Que_alegria_es_venir.png" },
+                { id: 2, name: "Venimos hoy a tu altar", moments: [1], times: ["ordinario", "adviento"], imageName: "1.Venimos_hoy_a_tu_altar.png" },
+                { id: 3, name: "Soy pecador", moments: [2], times: ["cuaresma"], imageName: "2.Soy_pecador.png" },
+                { id: 4, name: "Popular", moments: [2], times: ["ordinario"], imageName: "2.Popular.png" },
+                { id: 5, name: "De Mejía", moments: [3], times: ["ordinario", "pascua"], imageName: "3.De_Mejia.png" },
+                { id: 6, name: "Rítmico", moments: [3], times: ["ordinario"], imageName: "3.Ritmico.png" },
+                { id: 7, name: "Al señor mientras viva", moments: [4], times: ["ordinario"], imageName: "4.Al_señor_mientras_viva.png" },
+                { id: 8, name: "Mi canto es de alegría", moments: [4], times: ["pascua"], imageName: "4.Mi_canto_es_de_alegria.png" },
+                { id: 9, name: "Hemos entregado", moments: [5], times: ["ordinario"], imageName: "5.Hemos_entregado.png" },
+                { id: 10, name: "Te presentamos el vino y el pan", moments: [5], times: ["ordinario"], imageName: "5.Te_presentamos_el_vino_y_el_pan.png" },
+                { id: 11, name: "Popular", moments: [6], times: ["ordinario"], imageName: "6.Popular.png" },
+                { id: 12, name: "Solemne Bm", moments: [6], times: ["cuaresma"], imageName: "6.Solemne_Bm.png" },
+                { id: 13, name: "De Poncho", moments: [7], times: ["ordinario"], imageName: "7.De_Poncho.png" },
+                { id: 14, name: "Rapidito", moments: [7], times: ["adviento"], imageName: "7.Rapidito.png" },
+                { id: 15, name: "Canto 1", moments: [8], times: ["ordinario"], imageName: "8.Canto_1.png" },
+                { id: 16, name: "Canto 2", moments: [8], times: ["pascua"], imageName: "8.Canto_2.png" },
+                { id: 17, name: "Que calle la vida", moments: [9], times: ["ordinario"], imageName: "9.Que_calle_la_vida.png" },
+                { id: 18, name: "Hoy en oración", moments: [9], times: ["cuaresma"], imageName: "9.Hoy_en_oracion.png" },
+                { id: 19, name: "Adoración 1", moments: [10], times: ["ordinario"], imageName: "10.Adoracion_1.png" },
+                { id: 20, name: "Adoración 2", moments: [10], times: ["adviento"], imageName: "10.Adoracion_2.png" },
+                { id: 21, name: "A maría 1", moments: [11], times: ["ordinario"], imageName: "11.A_maria_1.png" },
+                { id: 22, name: "A maría 2", moments: [11], times: ["pascua"], imageName: "11.A_maria_2.png" },
+                { id: 23, name: "Retiro 1", moments: [12], times: ["ordinario"], imageName: "12.Retiro_1.png" },
+                { id: 24, name: "Retiro 2", moments: [12], times: ["cuaresma"], imageName: "12.Retiro_2.png" },
+                { id: 25, name: "Extraordinarios 1", moments: [13], times: ["ordinario"], imageName: "13.Extraordinarios_1.png" },
+                { id: 26, name: "Extraordinarios 2", moments: [13], times: ["adviento"], imageName: "13.Extraordinarios_2.png" }
+            ];
+            saveSongsToStorage();
+        }
+    </script>
+</body>
+</html>

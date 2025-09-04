@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Imágenes de Prueba</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .image-container {
+            margin: 20px 0;
+            border: 1px solid #ccc;
+            padding: 10px;
+        }
+        canvas {
+            border: 1px solid #000;
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #1C7AA2;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Generador de Imágenes de Prueba</h1>
+    <p>Haz clic en el botón para generar imágenes de prueba para cada canción.</p>
+    <button id="generate-all">Generar Todas las Imágenes</button>
+    
+    <div id="results"></div>
+
+    <script>
+        // Lista de canciones de prueba
+        const songs = [
+            { name: "Que alegría es venir", moment: "Entrada", momentId: 1 },
+            { name: "Venimos hoy a tu altar", moment: "Entrada", momentId: 1 },
+            { name: "Vienen con alegría", moment: "Entrada", momentId: 1 },
+            { name: "Hoy Jesús", moment: "Entrada", momentId: 1 },
+            { name: "Soy pecador", moment: "Señor ten piedad", momentId: 2 },
+            { name: "Popular", moment: "Señor ten piedad", momentId: 2 },
+            { name: "Rapidito", moment: "Señor ten piedad", momentId: 2 },
+            { name: "Rítmico", moment: "Señor ten piedad", momentId: 2 },
+            { name: "De Mejía", moment: "Gloria", momentId: 3 },
+            { name: "Rítmico", moment: "Gloria", momentId: 3 },
+            { name: "De re", moment: "Gloria", momentId: 3 },
+            { name: "Popular", moment: "Gloria", momentId: 3 },
+            { name: "Al señor mientras viva", moment: "Aleluya", momentId: 4 },
+            { name: "Mi canto es de alegría", moment: "Aleluya", momentId: 4 },
+            { name: "Juvenil", moment: "Aleluya", momentId: 4 },
+            { name: "Aleluya Gloria Aleluya", moment: "Aleluya", momentId: 4 },
+            { name: "Hemos entregado", moment: "Ofertorio", momentId: 5 },
+            { name: "Te presentamos el vino y el pan", moment: "Ofertorio", momentId: 5 },
+            { name: "Esto que te doy", moment: "Ofertorio", momentId: 5 },
+            { name: "Con estas ofrendas", moment: "Ofertorio", momentId: 5 },
+            { name: "Popular", moment: "Santo", momentId: 6 },
+            { name: "Solemne Bm", moment: "Santo", momentId: 6 },
+            { name: "Bajeo", moment: "Santo", momentId: 6 },
+            { name: "A voces", moment: "Santo", momentId: 6 },
+            { name: "De Poncho", moment: "Cordero", momentId: 7 },
+            { name: "Rapidito", moment: "Cordero", momentId: 7 },
+            { name: "De do", moment: "Cordero", momentId: 7 },
+            { name: "De las madrinas", moment: "Cordero", momentId: 7 },
+            { name: "Canto 1", moment: "Comunión", momentId: 8 },
+            { name: "Canto 2", moment: "Comunión", momentId: 8 },
+            { name: "Canto 3", moment: "Comunión", momentId: 8 },
+            { name: "Canto 4", moment: "Comunión", momentId: 8 },
+            { name: "Que calle la vida", moment: "Salida", momentId: 9 },
+            { name: "Hoy en oración", moment: "Salida", momentId: 9 },
+            { name: "Andando de tu mano", moment: "Salida", momentId: 9 },
+            { name: "Alma misionera", moment: "Salida", momentId: 9 },
+            { name: "Adoración 1", moment: "Adoración", momentId: 10 },
+            { name: "Adoración 2", moment: "Adoración", momentId: 10 },
+            { name: "Adoración 3", moment: "Adoración", momentId: 10 },
+            { name: "Adoración 4", moment: "Adoración", momentId: 10 },
+            { name: "A maría 1", moment: "A maría", momentId: 11 },
+            { name: "A maría 2", moment: "A maría", momentId: 11 },
+            { name: "A maría 3", moment: "A maría", momentId: 11 },
+            { name: "A maría 4", moment: "A maría", momentId: 11 },
+            { name: "Retiro 1", moment: "Retiro", momentId: 12 },
+            { name: "Retiro 2", moment: "Retiro", momentId: 12 },
+            { name: "Retiro 3", moment: "Retiro", momentId: 12 },
+            { name: "Retiro 4", moment: "Retiro", momentId: 12 },
+            { name: "Extraordinarios 1", moment: "Extraordinarios", momentId: 13 },
+            { name: "Extraordinarios 2", moment: "Extraordinarios", momentId: 13 },
+            { name: "Extraordinarios 3", moment: "Extraordinarios", momentId: 13 },
+            { name: "Extraordinarios 4", moment: "Extraordinarios", momentId: 13 }
+        ];
+
+        document.getElementById('generate-all').addEventListener('click', function() {
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = '<p>Generando imágenes... (haz clic derecho en cada imagen y selecciona "Guardar imagen como...")</p>';
+            
+            songs.forEach(song => {
+                const imageName = `${song.momentId}.${song.name.replace(/\s+/g, '_')}.png`;
+                
+                const container = document.createElement('div');
+                container.className = 'image-container';
+                
+                const title = document.createElement('h3');
+                title.textContent = `${song.moment}: ${song.name}`;
+                container.appendChild(title);
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = 800;
+                canvas.height = 600;
+                container.appendChild(canvas);
+                
+                const filename = document.createElement('p');
+                filename.textContent = `Nombre de archivo: ${imageName}`;
+                container.appendChild(filename);
+                
+                resultsContainer.appendChild(container);
+                
+                // Dibujar en el canvas
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#f0f0f0';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#333';
+                ctx.font = '30px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(song.name, canvas.width / 2, canvas.height / 2 - 30);
+                
+                ctx.font = '20px Arial';
+                ctx.fillText(song.moment, canvas.width / 2, canvas.height / 2 + 20);
+                
+                ctx.font = '16px Arial';
+                ctx.fillText('Imagen de prueba para el cancionero digital', canvas.width / 2, canvas.height / 2 + 60);
+            });
+        });
+    </script>
+</body>
+</html>
